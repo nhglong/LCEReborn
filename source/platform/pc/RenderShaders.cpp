@@ -1,10 +1,11 @@
 #include "platform/pc/RenderShaders.hpp"
+#include "platform/pc/GlApi.hpp"
 
 #include <stdio.h>
 
 namespace
 {
-const char* const kVertexHeader = R"(#version 330 core
+const char* const kVertexHeader = LCE_GLSL_VERTEX_HEADER R"(
 layout(std140) uniform VertexConstants
 {
     vec4 uVC[VC_COUNT];
@@ -255,7 +256,7 @@ void main()
 }
 )";
 
-const char* const kScreenQuadVertex = R"(#version 330 core
+const char* const kScreenQuadVertex = LCE_GLSL_VERTEX_HEADER R"(
 uniform vec4 uQuad;
 uniform float uFlipY;
 out vec4 vColour;
@@ -271,7 +272,7 @@ void main()
 }
 )";
 
-const char* const kClearVertex = R"(#version 330 core
+const char* const kClearVertex = LCE_GLSL_VERTEX_HEADER R"(
 out vec4 vColour;
 out vec4 vTexCoord;
 void main()
@@ -283,7 +284,7 @@ void main()
 }
 )";
 
-const char* const kPixelHeader = R"(#version 330 core
+const char* const kPixelHeader = LCE_GLSL_FRAGMENT_HEADER R"(
 layout(std140) uniform PixelConstants
 {
     vec4 uPC[32];
@@ -486,7 +487,7 @@ void main()
 }
 )";
 
-const char* const kCopyPixel = R"(#version 330 core
+const char* const kCopyPixel = LCE_GLSL_FRAGMENT_HEADER R"(
 in vec4 vTexCoord;
 layout(location = 0) out vec4 oColour;
 uniform sampler2D uTexture0;
@@ -496,7 +497,7 @@ void main()
 }
 )";
 
-const char* const kGammaPixel = R"(#version 330 core
+const char* const kGammaPixel = LCE_GLSL_FRAGMENT_HEADER R"(
 in vec4 vTexCoord;
 layout(location = 0) out vec4 oColour;
 uniform sampler2D uTexture0;
@@ -512,7 +513,7 @@ void main()
 }
 )";
 
-const char* const kAlphaResolvePixel = R"(#version 330 core
+const char* const kAlphaResolvePixel = LCE_GLSL_FRAGMENT_HEADER R"(
 in vec4 vTexCoord;
 layout(location = 0) out vec4 oColour;
 uniform sampler2D uTexture0;
@@ -525,7 +526,7 @@ void main()
 }
 )";
 
-const char* const kAlphaAccumulatePixel = R"(#version 330 core
+const char* const kAlphaAccumulatePixel = LCE_GLSL_FRAGMENT_HEADER R"(
 layout(location = 0) out vec4 oColour;
 layout(location = 1) out vec4 oReveal;
 layout(location = 2) out vec4 oWeight;

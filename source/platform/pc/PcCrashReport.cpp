@@ -265,10 +265,14 @@ long CurrentThreadId()
 
 std::string CurrentThreadName()
 {
+#if defined(__ANDROID__) && __ANDROID_API__ < 26
+    return std::string();
+#else
     char name[64] = {};
     if (pthread_getname_np(pthread_self(), name, sizeof(name)) != 0)
         return std::string();
     return name;
+#endif
 }
 
 void AppendThreads(std::string& out, long failingThread)
@@ -345,6 +349,10 @@ std::string WriteReport(const char* reason)
     const bool dumped = WriteMinidump(folder / "minidump.dmp", exception);
     if (!dumped)
         report += "\nminidump.dmp could not be written.\n";
+#elif defined(__ANDROID__)
+    report += "Stack backtrace unavailable on Android.\n";
+    report += "\n-- Threads --\n";
+    AppendThreads(report, failingThread);
 #else
     void* addresses[kMaxFrames];
     const int captured = backtrace(addresses, kMaxFrames);

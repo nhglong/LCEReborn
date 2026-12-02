@@ -44,6 +44,18 @@ if(NINTENDO_SWITCH)
   target_compile_definitions(lce_common INTERFACE LCE_PLATFORM_SWITCH=1)
 endif()
 
+option(LCE_GLES3 "Target OpenGL ES 3.0 shaders (default ON on Android)" ${ANDROID})
+if(LCE_GLES3)
+  target_compile_definitions(lce_common INTERFACE LCE_GLES3=1)
+endif()
+
+if(ANDROID)
+  # Boost 1.53 still uses std::unary_function and std::auto_ptr, which libc++ removes in C++17.
+  target_compile_definitions(lce_common INTERFACE
+    _LIBCPP_ENABLE_CXX17_REMOVED_UNARY_BINARY_FUNCTION
+    _LIBCPP_ENABLE_CXX17_REMOVED_AUTO_PTR)
+endif()
+
 if(MSVC)
   target_compile_definitions(lce_common INTERFACE
     _HAS_EXCEPTIONS=0
@@ -64,8 +76,15 @@ endif()
 
 # SDL3, for the window, input and audio of the PC layer.
 include(FetchContent)
-set(SDL_SHARED OFF CACHE BOOL "" FORCE)
-set(SDL_STATIC ON CACHE BOOL "" FORCE)
+if(ANDROID)
+  set(SDL_SHARED ON CACHE BOOL "" FORCE)
+  set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+  set(LCE_SDL_TARGET SDL3::SDL3-shared)
+else()
+  set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+  set(SDL_STATIC ON CACHE BOOL "" FORCE)
+  set(LCE_SDL_TARGET SDL3::SDL3-static)
+endif()
 set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
 set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
 if(NINTENDO_SWITCH)
@@ -205,7 +224,7 @@ list(APPEND LCE_PLATFORM_SOURCES
   "${LCE_SOURCE}/platform/wiiu/Memory.cpp"
   "${LCE_SOURCE}/platform/wiiu/System.cpp")
 add_library(lce_platform OBJECT ${LCE_PLATFORM_SOURCES})
-target_link_libraries(lce_platform PRIVATE lce_common lce_zlib SDL3::SDL3-static)
+target_link_libraries(lce_platform PRIVATE lce_common lce_zlib ${LCE_SDL_TARGET})
 if(NINTENDO_SWITCH)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   set(live_certs "${CMAKE_BINARY_DIR}/live-certs")
@@ -244,7 +263,7 @@ endif()
 # Audio: the game's sound bank and Bink Audio, played through SDL.
 file(GLOB_RECURSE LCE_PC_AUDIO_SOURCES CONFIGURE_DEPENDS "${LCE_SOURCE}/platform/pc/audio/*.cpp")
 add_library(lce_audio OBJECT ${LCE_PC_AUDIO_SOURCES})
-target_link_libraries(lce_audio PRIVATE lce_common SDL3::SDL3-static opus lce_rnnoise)
+target_link_libraries(lce_audio PRIVATE lce_common ${LCE_SDL_TARGET} opus lce_rnnoise)
 set_target_properties(lce_audio PROPERTIES CXX_STANDARD 17)
 
 # zlib and libpng, the releases the game was built against (libpng with the game's own png.h and pngwrite.c).
@@ -267,9 +286,14 @@ if(MSVC)
 endif()
 
 function(lce_add_program target main)
-  add_executable(${target} "${LCE_SOURCE}/platform/pc/${main}" $<TARGET_OBJECTS:lce_game>
-                 $<TARGET_OBJECTS:lce_platform> $<TARGET_OBJECTS:lce_audio>)
-  target_link_libraries(${target} PRIVATE lce_common lce_png lce_zlib SDL3::SDL3-static opus lce_rnnoise)
+  if(ANDROID)
+    add_library(${target} SHARED "${LCE_SOURCE}/platform/pc/${main}" $<TARGET_OBJECTS:lce_game>
+                $<TARGET_OBJECTS:lce_platform> $<TARGET_OBJECTS:lce_audio>)
+  else()
+    add_executable(${target} "${LCE_SOURCE}/platform/pc/${main}" $<TARGET_OBJECTS:lce_game>
+                   $<TARGET_OBJECTS:lce_platform> $<TARGET_OBJECTS:lce_audio>)
+  endif()
+  target_link_libraries(${target} PRIVATE lce_common lce_png lce_zlib ${LCE_SDL_TARGET} opus lce_rnnoise)
   if(NINTENDO_SWITCH)
     target_link_libraries(${target} PRIVATE lce_switch_bearssl "${switch_curl}" "${switch_curl_zlib}")
   endif()
@@ -279,6 +303,8 @@ function(lce_add_program target main)
     target_link_libraries(${target} PRIVATE shell32 ws2_32 dbghelp)
     # The executable's icon (tools/pcart/make_icon.py).
     target_sources(${target} PRIVATE "${CMAKE_BINARY_DIR}/LCEReborn.rc")
+  elseif(ANDROID)
+    target_link_libraries(${target} PRIVATE android log GLESv3 EGL)
   elseif(NOT NINTENDO_SWITCH)
     find_package(Threads REQUIRED)
     target_link_libraries(${target} PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
@@ -295,6 +321,11 @@ if(WIN32)
   set(LCE_ICON "${CMAKE_SOURCE_DIR}/resources/pc/icon.ico")
   file(WRITE "${CMAKE_BINARY_DIR}/LCEReborn.rc" "1 ICON \"${LCE_ICON}\"\n")
   set_source_files_properties("${CMAKE_BINARY_DIR}/LCEReborn.rc" PROPERTIES OBJECT_DEPENDS "${LCE_ICON}")
+endif()
+
+if(ANDROID)
+  lce_add_program(main Main.cpp)
+  return()
 endif()
 
 lce_add_program(LCEReborn Main.cpp)

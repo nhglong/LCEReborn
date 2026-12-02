@@ -66,7 +66,11 @@ void ShutdownAndExit();
 
 static const Logger sLog("Main");
 
+#if defined(__ANDROID__)
+extern "C" int SDL_main(int argc, char** argv)
+#else
 int main(int argc, char** argv)
+#endif
 {
 #if LCE_PLATFORM_SWITCH
     if (!SwitchEnterGameDirectory())

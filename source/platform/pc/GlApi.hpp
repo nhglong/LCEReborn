@@ -10,6 +10,19 @@
 #define LCE_GL_APIENTRY
 #endif
 
+#if !defined(LCE_GLES3) && defined(__ANDROID__)
+#define LCE_GLES3 1
+#endif
+
+#if defined(LCE_GLES3) && LCE_GLES3
+#define LCE_GLSL_VERTEX_HEADER "#version 300 es\nprecision highp float;\nprecision highp int;\n"
+#define LCE_GLSL_FRAGMENT_HEADER                                                                                       \
+    "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n"
+#else
+#define LCE_GLSL_VERTEX_HEADER "#version 330 core\n"
+#define LCE_GLSL_FRAGMENT_HEADER "#version 330 core\n"
+#endif
+
 typedef unsigned int GLenum;
 typedef unsigned int GLuint;
 typedef int GLint;

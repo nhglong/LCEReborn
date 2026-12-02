@@ -48,7 +48,7 @@ bool SameMaterial(const ShaderAlbedoRequest& left, const ShaderAlbedoRequest& ri
            && std::memcmp(left.mask, right.mask, sizeof(left.mask)) == 0;
 }
 
-const char* const kVertexSource = R"(#version 330 core
+const char* const kVertexSource = LCE_GLSL_VERTEX_HEADER R"(
 out vec2 vUv;
 void main()
 {
@@ -58,7 +58,7 @@ void main()
 }
 )";
 
-const char* const kFragmentSource = R"(#version 330 core
+const char* const kFragmentSource = LCE_GLSL_FRAGMENT_HEADER R"(
 in vec2 vUv;
 layout(location = 0) out vec4 oColour;
 uniform sampler2D uLayer0;

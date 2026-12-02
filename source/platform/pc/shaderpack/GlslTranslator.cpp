@@ -1,4 +1,5 @@
 #include "platform/pc/shaderpack/GlslTranslator.hpp"
+#include "platform/pc/GlApi.hpp"
 
 #include <cctype>
 #include <cstdlib>
@@ -939,9 +940,14 @@ std::string GlslTranslator::RequalifyDeclarations(const std::string& source, con
 
 std::string GlslTranslator::VersionLine(int version)
 {
+#if defined(LCE_GLES3) && LCE_GLES3
+    (void)version;
+    return "#version 300 es";
+#else
     if (version >= 150)
         return "#version " + std::to_string(version) + " core";
     return "#version " + std::to_string(version);
+#endif
 }
 
 std::string GlslTranslator::Emit(int version, const std::string& header, const std::string& footer,
@@ -950,6 +956,16 @@ std::string GlslTranslator::Emit(int version, const std::string& header, const s
     std::string out = VersionLine(version) + "\n";
     for (const std::string& extension : mLeadingExtensions)
         out += extension + "\n";
+
+#if defined(LCE_GLES3) && LCE_GLES3
+    out += "precision highp float;\n"
+           "precision highp int;\n"
+           "precision highp sampler2D;\n"
+           "precision highp sampler2DShadow;\n"
+           "precision highp sampler3D;\n"
+           "precision highp isampler2D;\n"
+           "precision highp usampler2D;\n";
+#endif
 
     out += "#line 1 " + std::to_string(kHeaderSourceIndex) + "\n";
 

@@ -6,7 +6,7 @@ static const Logger sLog("Shaders");
 
 namespace
 {
-const char* const kVertexSource = R"(#version 330 core
+const char* const kVertexSource = LCE_GLSL_VERTEX_HEADER R"(
 void main()
 {
     vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
@@ -14,7 +14,7 @@ void main()
 }
 )";
 
-const char* const kFragmentSource = R"(#version 330 core
+const char* const kFragmentSource = LCE_GLSL_FRAGMENT_HEADER R"(
 layout(location = 0) out vec4 oColour;
 uniform sampler2D uSource;
 uniform vec2 uInverseSize;

@@ -27,7 +27,7 @@ const float kReferenceHeight = 720.0f;
 const float kTextHeight = 22.0f;
 const unsigned long long kCaretPeriod = 1000000000ull;
 
-const char* const kVertexSource = R"(#version 330 core
+const char* const kVertexSource = LCE_GLSL_VERTEX_HEADER R"(
 layout(location = 0) in vec2 aPosition;
 layout(location = 1) in vec2 aTexCoord;
 layout(location = 2) in vec4 aColour;
@@ -43,7 +43,7 @@ void main()
 }
 )";
 
-const char* const kFragmentSource = R"(#version 330 core
+const char* const kFragmentSource = LCE_GLSL_FRAGMENT_HEADER R"(
 in vec2 vTexCoord;
 in vec4 vColour;
 uniform sampler2D uGlyphs;
